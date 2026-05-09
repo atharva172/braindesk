@@ -184,11 +184,17 @@ const deleteNote = async (req,res) =>{
             if (!mongoose.Types.ObjectId.isValid(noteId)) {
                 return res.status(400).json({ message: 'invalid note id' });
             }
-            const note = await notesModel.findOneAndDelete({_id: noteId, userId});
-            if(!note){
+            const deletedNote = await notesModel.findOneAndDelete({_id: noteId, userId});
+            if(!deletedNote){
                 return res.status(404).json({message: 'note not found'})
             }
-            res.status(200).json({message: 'note deleted successfully'});
+
+            // Remove internal fields before returning
+            const result = deletedNote.toObject();
+            if (result.__v !== undefined) delete result.__v;
+            if (result.userId !== undefined) delete result.userId;
+
+            res.status(200).json(result);
         }catch(err){
             console.error('Error occurred while deleting note:', err);
             res.status(500).json({message: 'Internal server error'});
